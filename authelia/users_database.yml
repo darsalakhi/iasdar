@@ -2,7 +2,7 @@ users:
   admin:
     disabled: false
     displayname: "Администратор ИАС ДАР"
-    password: "generate_a_random_string_here"
-    email: your_mail_here
+    password: "$argon2id$v=19$m=65536,t=3,p=4$bXlzZWNyZXRzYWx0$S3pYemE0R2pXb3g..."
+    email: admin@dar.localhost
     groups:
       - admins
