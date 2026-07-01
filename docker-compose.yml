@@ -234,8 +234,16 @@ services:
       DB_HOST:          postgres
       DB_PORT:          5432
       DB_NAME:          dar_directus
-      DB_USER:          ${POSTGRES_USER}
-      DB_PASSWORD:      ${POSTGRES_PASSWORD}
+
+      DB_USER_RO:       dar_readonly
+      DB_PASSWORD_RO:   ${POSTGRES_RO_PASSWORD}
+      DB_USER_RW:       dar_writer
+      DB_PASSWORD_RW:   ${POSTGRES_RW_PASSWORD}
+
+      ALLOWED_ORIGINS:     https://dar.localhost,https://ai.dar.localhost
+      QUERY_TIMEOUT_MS:    5000
+      CONFIRM_TTL_SECONDS: 120
+      MAX_AFFECTED_ROWS:   200
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8100/health"]
       interval: 15s
@@ -250,4 +258,3 @@ services:
     networks:
       dar_net:
         ipv4_address: 172.20.0.11
- 
