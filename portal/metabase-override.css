@@ -1,0 +1,47 @@
+:root {
+  --mb-color-brand: #2563eb !important;
+  --mb-color-brand-alpha-04: rgba(37, 99, 235, 0.04) !important;
+  --mb-color-brand-alpha-88: rgba(37, 99, 235, 0.88) !important;
+  --mb-color-focus: hsl(220, 83%, 53%) !important;
+}
+
+header,
+nav[class*="NavBar"],
+div[class*="NavBar"],
+.Nav,
+[data-testid="main-navbar"] {
+  background-color: #1e3a5f !important;
+  border-bottom: 1px solid #1d4ed8 !important;
+}
+
+a[href="/"] svg[class*="Logo"],
+img[alt="Metabase"] {
+  display: none !important;
+}
+
+a[href*="metabase.com"],
+a[href*="about"] {
+  display: none !important;
+}
+
+[data-testid="embed-homepage-prompt"],
+div[class*="EmbedHomepagePrompt"] {
+  display: none !important;
+}
+
+aside[class*="SetupHelp"],
+div[class*="CloudPromo"] {
+  display: none !important;
+}
+
+/* Кнопки */
+button[class*="primary"],
+.Button.Button--primary {
+  background-color: #2563eb !important;
+  border-color: #2563eb !important;
+}
+
+button[class*="primary"]:hover,
+.Button.Button--primary:hover {
+  background-color: #1d4ed8 !important;
+}

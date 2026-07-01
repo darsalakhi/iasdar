@@ -1,0 +1,253 @@
+networks:
+  dar_net:
+    name: dar_net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  postgres_data:
+  ollama_data:
+  open-webui_data:
+  redis_data:
+
+services:
+
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: dar_postgres
+    restart: always
+    environment:
+      POSTGRES_USER:     ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      dar_net:
+        ipv4_address: 172.20.0.2
+
+  redis:
+    image: redis:7.2-alpine            
+    container_name: dar_redis
+    restart: always                     
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      dar_net:
+        ipv4_address: 172.20.0.8
+
+  authelia:
+    image: authelia/authelia:4.38.0     
+    container_name: dar_authelia
+    restart: always
+    volumes:
+      - ./authelia:/config
+    environment:
+      TZ: Asia/Irkutsk
+      AUTHELIA_SESSION_SECRET:         ${AUTHELIA_SESSION_SECRET}
+      AUTHELIA_STORAGE_ENCRYPTION_KEY: ${AUTHELIA_JWT_SECRET}
+      AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET: ${AUTHELIA_JWT_SECRET}
+      AUTHELIA_STORAGE_POSTGRES_ADDRESS:  tcp://postgres:5432
+      AUTHELIA_STORAGE_POSTGRES_DATABASE: ${POSTGRES_DB_AUTHELIA}
+      AUTHELIA_STORAGE_POSTGRES_USERNAME: ${POSTGRES_USER}
+      AUTHELIA_STORAGE_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      AUTHELIA_SESSION_REDIS_HOST: redis
+      AUTHELIA_SESSION_REDIS_PORT: 6379
+      AUTHELIA_NTP_DISABLE_STARTUP_CHECK: "true"
+      AUTHELIA_NTP_DISABLE_FAILURE: "true"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9091/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      dar_net:
+        ipv4_address: 172.20.0.3
+
+  directus:
+    image: directus/directus:10.13.0
+    container_name: dar_directus
+    restart: always
+    environment:
+      KEY:    ${DIRECTUS_KEY}
+      SECRET: ${DIRECTUS_SECRET}
+      DB_CLIENT:    pg
+      DB_HOST:      postgres
+      DB_PORT:      5432
+      DB_DATABASE: ${POSTGRES_DB_DIRECTUS}
+      DB_USER:     ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      ADMIN_EMAIL:    ${DIRECTUS_ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${DIRECTUS_ADMIN_PASSWORD}
+      PUBLIC_URL:     https://constructor.dar.localhost
+      PROJECT_NAME:   "ИАС ДАР — Реестры"
+      PROJECT_COLOR:  "#1a365d"
+      WEBSOCKETS_ENABLED: "true"
+    volumes:
+      - ./directus/uploads:/directus/uploads
+      - ./extensions:/directus/extensions
+    healthcheck:
+      test: 
+        - "CMD"
+        - "node"
+        - "-e"
+        - "require('http').get('http://127.0.0.1:8055/server/health', (res) => process.exit(res.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 1m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      dar_net:
+        ipv4_address: 172.20.0.4
+
+  metabase:
+    image: metabase/metabase:v0.50.2
+    container_name: dar_metabase
+    restart: always
+    environment:
+      MB_DB_TYPE:   postgres
+      MB_DB_HOST:   postgres
+      MB_DB_PORT:   5432
+      MB_DB_DBNAME: ${POSTGRES_DB_METABASE}
+      MB_DB_USER:   ${POSTGRES_USER}
+      MB_DB_PASS:   ${POSTGRES_PASSWORD}
+      MB_SITE_URL:  https://analytics.dar.localhost
+      JAVA_OPTS:    "-Xmx1g"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      dar_net:
+        ipv4_address: 172.20.0.5
+
+  ollama:
+    image: ollama/ollama:0.3.14
+    container_name: ollama
+    restart: always
+    mem_limit: 16g
+    memswap_limit: 16g
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks:
+      dar_net:
+        ipv4_address: 172.20.0.6
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.4.8
+    container_name: dar_open_webui
+    restart: always
+    environment:
+      OLLAMA_BASE_URL:           http://ollama:11434
+      WEBUI_NAME:                "ИАС ДАР — Ассистент"
+      DEFAULT_MODELS:            qwen2.5:7b
+      MODEL_FILTER_ENABLED:      "true"
+      MODEL_FILTER_LIST:         qwen2.5:7b
+      ENABLE_SIGNUP:             "false"
+      ENABLE_COMMUNITY_SHARING:  "false"
+      SHOW_ADMIN_DETAILS:        "false"
+      HF_HUB_OFFLINE:            "0"   
+    volumes:
+      - open-webui_data:/app/backend/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 2m
+    depends_on:
+      ollama:
+        condition: service_started
+    networks:
+      dar_net:
+        ipv4_address: 172.20.0.7
+
+  nginx:
+    image: nginx:1.25.4-alpine
+    container_name: dar_nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/security_headers.conf:/etc/nginx/security_headers.conf:ro
+      - ./nginx/authelia_auth.conf:/etc/nginx/authelia_auth.conf:ro
+      - ./certs:/etc/nginx/ssl:ro
+      - ./portal:/usr/share/nginx/html:ro 
+    depends_on:
+      authelia:
+        condition: service_healthy
+      directus:
+        condition: service_healthy
+      metabase:
+        condition: service_healthy   
+      open-webui:
+        condition: service_healthy
+    networks:
+      dar_net:
+        ipv4_address: 172.20.0.10
+
+  dar_sql_agent:
+    build:
+      context: ./dar_sql_agent
+      dockerfile: Dockerfile
+    container_name: dar_sql_agent
+    restart: always
+    environment:
+      OLLAMA_BASE_URL:  http://ollama:11434
+      OLLAMA_MODEL:     qwen2.5:7b
+      DB_HOST:          postgres
+      DB_PORT:          5432
+      DB_NAME:          dar_directus
+      DB_USER:          ${POSTGRES_USER}
+      DB_PASSWORD:      ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8100/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    networks:
+      dar_net:
+        ipv4_address: 172.20.0.11
+ 

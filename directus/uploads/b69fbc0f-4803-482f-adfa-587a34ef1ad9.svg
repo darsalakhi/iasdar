@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 186" width="156" height="186">
+  <!-- Верхняя грань — залита -->
+  <polygon points="78,0 156,45 78,90 0,45" fill="#2563eb"/>
+  <!-- Правая грань — контур 60% -->
+  <polygon points="156,45 156,141 78,186 78,90" fill="none" stroke="#2563eb" stroke-width="6" stroke-linejoin="round" opacity="0.6"/>
+  <!-- Левая грань — контур 35% -->
+  <polygon points="0,45 78,90 78,186 0,141" fill="none" stroke="#2563eb" stroke-width="6" stroke-linejoin="round" opacity="0.35"/>
+</svg>

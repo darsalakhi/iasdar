@@ -1,0 +1,65 @@
+theme: light
+
+server:
+  address: "tcp://0.0.0.0:9091"
+
+log:
+  level: warn
+
+ntp:
+  disable_startup_check: true
+  disable_failure: true
+
+identity_validation:
+  reset_password:
+    jwt_secret: "a_random_string"
+
+totp:
+  issuer: dar.localhost
+  period: 30
+  skew: 1
+
+authentication_backend:
+  password_reset:
+    disable: true
+  file:
+    path: /config/users_database.yml
+    watch: true
+    password:
+      algorithm: argon2id
+      iterations: 3
+      parallelism: 4
+      memory: 65536
+      key_length: 32
+      salt_length: 16
+
+session:
+  name: dar_session
+  expiration: 8h
+  inactivity: 1h
+  remember_me: -1
+  cookies:
+    - domain: dar.localhost
+      authelia_url: https://auth.dar.localhost
+      default_redirection_url: https://dar.localhost
+
+notifier:
+  disable_startup_check: true
+  filesystem:
+    filename: /config/notification.txt
+
+access_control:
+  default_policy: deny
+  rules:
+    - domain: "auth.dar.localhost"
+      policy: bypass
+
+    - domain: "dar.localhost"
+      policy: one_factor
+      subject:
+        - "group:admins"
+
+    - domain: "*.dar.localhost"
+      policy: one_factor
+      subject:
+        - "group:admins"
