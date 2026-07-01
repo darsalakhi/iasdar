@@ -12,7 +12,7 @@ ntp:
 
 identity_validation:
   reset_password:
-    jwt_secret: "a_random_string"
+    jwt_secret: "your_generated_jwt_secret_here"
 
 totp:
   issuer: dar.localhost
