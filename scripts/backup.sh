@@ -12,7 +12,7 @@ source "$ENV_FILE"
 
 # Настройки
 BACKUP_DIR="${SCRIPT_DIR}/../backups"
-CONTAINER_NAME="dar_postgres_backend"
+CONTAINER_NAME="dar_postgres"
 TIMESTAMP=$(date +"%Y-%m-%d_%H-%M")
 RETENTION_DAYS=14
 
@@ -35,14 +35,8 @@ backup_db() {
             "${DB_NAME}" \
     | gzip > "$FILE"
 
-    if [ $? -eq 0 ]; then
-        SIZE=$(du -sh "$FILE" | cut -f1)
-        echo "[$(date)] ✓ ${DB_NAME}: ${SIZE}"
-    else
-        echo "[ERROR] Ошибка при дампе ${DB_NAME}" >&2
-        rm -f "$FILE"
-        return 1
-    fi
+    SIZE=$(du -sh "$FILE" | cut -f1)
+    echo "[$(date)] ✓ ${DB_NAME}: ${SIZE}"
 }
 
 backup_db "${POSTGRES_DB_DIRECTUS:-dar_directus}"
@@ -50,7 +44,6 @@ backup_db "${POSTGRES_DB_METABASE:-dar_metabase}"
 
 echo "[$(date)] Удаление резервных копий старше ${RETENTION_DAYS} дней..."
 find "$BACKUP_DIR" -name "*.sql.gz" -mtime "+${RETENTION_DAYS}" -delete
-DELETED=$(find "$BACKUP_DIR" -name "*.sql.gz" -mtime "+${RETENTION_DAYS}" | wc -l)
 
 echo "[$(date)] Актуальные резервные копии:"
 ls -lh "$BACKUP_DIR"/*.sql.gz 2>/dev/null || echo "  (нет файлов)"
