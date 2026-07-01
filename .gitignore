@@ -1,0 +1,29 @@
+# Секреты и окружение
+.env
+.env.*
+!.env.example
+
+# TLS-сертификаты (реальные, не .example)
+certs/*.crt
+certs/*.key
+!certs/*.example
+
+# Бэкапы БД
+backups/
+*.sql.gz
+*.dump
+
+# Данные контейнеров, если монтируются локально
+data/
+volumes/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
